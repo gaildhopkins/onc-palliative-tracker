@@ -359,6 +359,7 @@
       if(p.a1cLevel === undefined) p.a1cLevel = "";
       if(p.a1cChanges === undefined) p.a1cChanges = "";
       if(p.regimen === undefined) p.regimen = "";
+      if(p.oralChemoAgent === undefined) p.oralChemoAgent = "";
       if(!p.itemNotes) p.itemNotes = {};
       if(!p.checksByDate) p.checksByDate = {};
       if(!p.coreChecks) p.coreChecks = {};
@@ -423,6 +424,35 @@
   var FOCUS_ORDER = ["abx", "insulin", "oral_chemo", "chemo_supportive", "pain_pump", "febrile_neutropenia"];
   var CORE_ITEM_IDS = ROUNDS_CORE_ITEMS.map(function(i){ return i.id; });
 
+  // User-provided oral chemotherapy agent list, grouped for the dropdown.
+  var ORAL_CHEMO_DRUGS = [
+    { group: "Traditional Oral Chemotherapy", drugs: [
+      { name: "Capecitabine (Xeloda)", use: "Colon, rectal, stomach, and breast cancers" },
+      { name: "Cyclophosphamide (Procytox)", use: "Lymphoma, leukemia, and breast cancers" },
+      { name: "Temozolomide (Temodal)", use: "Specific types of brain tumours (e.g., glioblastoma)" },
+    ]},
+    { group: "Target-Specific Oral Therapies", drugs: [
+      { name: "Osimertinib (Tagrisso)", use: "Lung cancer (EGFR mutation)" },
+      { name: "Alectinib (Alecensa)", use: "Lung cancer (ALK mutation)" },
+      { name: "Imatinib (Gleevec)", use: "Chronic myeloid leukemia (CML) and GIST" },
+      { name: "Ibrutinib (Imbruvica)", use: "Chronic lymphocytic leukemia (CLL) and lymphomas" },
+      { name: "Lenalidomide (Revlimid)", use: "Multiple myeloma" },
+    ]},
+    { group: "Breast Cancer Hormone & Targeted Pills", drugs: [
+      { name: "Tamoxifen", use: "Estrogen-blocking pill for early or advanced breast cancer" },
+      { name: "Letrozole (Femara)", use: "Aromatase inhibitor for post-menopausal breast cancer" },
+      { name: "Anastrozole (Arimidex)", use: "Aromatase inhibitor for post-menopausal breast cancer" },
+      { name: "Palbociclib (Ibrance)", use: "CDK4/6 inhibitor for hormone receptor-positive advanced breast cancer" },
+      { name: "Ribociclib (Kisqali)", use: "CDK4/6 inhibitor for hormone receptor-positive advanced breast cancer" },
+    ]},
+    { group: "Prostate Cancer Hormone Pills", drugs: [
+      { name: "Abiraterone Acetate (Zytiga)", use: "Advanced or metastatic prostate cancer" },
+      { name: "Enzalutamide (Xtandi)", use: "Advanced or metastatic prostate cancer" },
+    ]},
+  ];
+  var ORAL_CHEMO_USE_LOOKUP = {};
+  ORAL_CHEMO_DRUGS.forEach(function(g){ g.drugs.forEach(function(d){ ORAL_CHEMO_USE_LOOKUP[d.name] = d.use; }); });
+
   // ================= DATE HELPERS =================
   function todayStr(){
     var d = new Date();
@@ -464,7 +494,7 @@
     if(!name) return;
     var p = {
       id: uid(), name: name, room: roomEl.value.trim(), dx: dxEl.value.trim(), regimen: regimenEl.value.trim(),
-      tasks: [], focus: {}, crcl: "", a1cLevel: "", a1cChanges: "",
+      tasks: [], focus: {}, crcl: "", a1cLevel: "", a1cChanges: "", oralChemoAgent: "",
       itemNotes: {}, coreChecks: {}, checksByDate: {}
     };
     state.patients.unshift(p);
@@ -680,12 +710,28 @@
       if(!p.focus[key]) return;
       var area = ROUNDS_FOCUS_AREAS[key];
       var extraHtml = "";
+      var prefixHtml = "";
       if(key === "insulin"){
         extraHtml = '<div class="rounds-head-row" style="margin-top:8px;">' +
           '<div class="rounds-field"><label>Suggested Changes</label><input type="text" value="' + escapeHtml(p.a1cChanges) + '" data-field="a1cChanges" data-pid="' + p.id + '" style="width:240px;"></div>' +
         '</div>';
       }
+      if(key === "oral_chemo"){
+        prefixHtml = '<div class="rounds-head-row" style="margin-bottom:8px;">' +
+          '<div class="rounds-field"><label>Agent</label><select data-field="oralChemoAgent" data-pid="' + p.id + '" style="width:280px;">' +
+            '<option value="">— Select —</option>' +
+            ORAL_CHEMO_DRUGS.map(function(g){
+              return '<optgroup label="' + escapeHtml(g.group) + '">' +
+                g.drugs.map(function(d){ return '<option value="' + escapeHtml(d.name) + '"' + (p.oralChemoAgent === d.name ? " selected" : "") + '>' + escapeHtml(d.name) + '</option>'; }).join("") +
+              '</optgroup>';
+            }).join("") +
+          '</select>' +
+          (p.oralChemoAgent && ORAL_CHEMO_USE_LOOKUP[p.oralChemoAgent] ? '<span style="display:block; font-size:11px; color:var(--text-dim); margin-top:4px;">Used for: ' + escapeHtml(ORAL_CHEMO_USE_LOOKUP[p.oralChemoAgent]) + '</span>' : '') +
+          '</div>' +
+        '</div>';
+      }
       focusHtml += '<div class="rounds-section"><div class="rounds-section-title">' + escapeHtml(area.label) + '</div>' +
+        prefixHtml +
         area.items.map(function(item){
           var checked = !!today[item.id];
           return roundsItemHtml(p.id, item, checked, !checked && !!prev[item.id], p.itemNotes);
@@ -861,6 +907,9 @@
     if(p.focus.insulin && p.a1cChanges){
       html += '<p class="print-dim" style="margin:2px 0 0 0;">Suggested changes: ' + escapeHtml(p.a1cChanges) + '</p>';
     }
+    if(p.focus.oral_chemo && p.oralChemoAgent){
+      html += '<p class="print-dim" style="margin:2px 0 0 0;">Oral Chemo Agent: ' + escapeHtml(p.oralChemoAgent) + '</p>';
+    }
     html += '</div>';
 
     html += '<div class="print-section"><h2>Open Follow-Up Tasks (' + openTasks.length + ')</h2>';
@@ -942,6 +991,9 @@
     var crclCell = p.crcl ? escapeHtml(p.crcl) : "—";
     var a1cCell = p.a1cLevel ? escapeHtml(p.a1cLevel) : "—";
     var focusParts = [];
+    if(p.focus.oral_chemo && p.oralChemoAgent){
+      focusParts.push("<div><strong>Oral Chemo:</strong> " + escapeHtml(p.oralChemoAgent) + "</div>");
+    }
     if(p.focus.insulin && p.a1cChanges){
       focusParts.push("<div><strong>A1C plan:</strong> " + escapeHtml(p.a1cChanges) + "</div>");
     }
