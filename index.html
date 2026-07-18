@@ -60,6 +60,13 @@
   header{position:sticky; top:0; z-index:50; background:var(--header-bg); backdrop-filter:blur(8px);
     border-bottom:1px solid var(--border); padding:14px 20px;}
   .header-row{display:flex; align-items:center; justify-content:space-between; max-width:1100px; margin:0 auto; flex-wrap:wrap; gap:10px;}
+  nav.tabs{display:flex; gap:6px; background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:4px;}
+  nav.tabs button{background:transparent; border:none; color:var(--text-dim); font-size:13px; font-weight:600;
+    padding:8px 14px; border-radius:8px; cursor:pointer; transition:all .15s;}
+  nav.tabs button.active{background:var(--teal-bg); color:var(--teal);}
+  nav.tabs button:hover:not(.active){color:var(--text);}
+  .view{display:none;}
+  .view.active{display:block;}
   .brand{display:flex; align-items:baseline; gap:10px;}
   .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--teal); box-shadow:0 0 10px var(--teal);}
   .brand h1{font-size:16px; margin:0; font-weight:650; letter-spacing:0.2px;}
@@ -140,6 +147,22 @@
   .item-note-input{font-size:12px; padding:5px 8px; width:160px; flex-shrink:0; margin-left:25px;}
   .rounds-footer-row{display:flex; justify-content:flex-end; gap:6px; margin-top:12px; flex-wrap:wrap;}
 
+  /* ---------- Opioid / CADD Calculator ---------- */
+  .regimen-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 0; border-bottom:1px solid var(--overlay-04);}
+  .regimen-row:last-child{border-bottom:none;}
+  .regimen-row select.regimen-drug{flex:2; min-width:150px;}
+  .regimen-row select.regimen-route{flex:1; min-width:110px;}
+  .regimen-row input.regimen-dose{flex:1; min-width:110px;}
+  .calc-field-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;}
+  .calc-field-row .rounds-field{min-width:170px;}
+  .calc-field-row select{width:100%;}
+  .calc-result-row{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:8px 0; border-bottom:1px solid var(--overlay-04);}
+  .calc-result-row:last-child{border-bottom:none;}
+  .calc-result-label{font-size:13px; color:var(--text-dim);}
+  .calc-result-value{font-size:15px; font-weight:700; text-align:right;}
+  .calc-disclaimer{margin-top:14px; padding:10px 12px; border-radius:8px; background:var(--amber-bg); color:var(--amber); font-size:12px; line-height:1.5;}
+  .calc-ref{font-size:12.5px; color:var(--text-dim); line-height:1.8;}
+
   footer{text-align:center; font-size:11px; color:var(--text-faint); padding:30px 20px 10px; letter-spacing:0.2px;}
 
   @media (max-width:600px){
@@ -195,13 +218,17 @@
         <div class="sub">Daily Rounds &amp; Follow-Up</div>
       </div>
     </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-view="rounds">Daily Rounds</button>
+      <button class="tab-btn" data-view="calc">Opioid / CADD Calculator</button>
+    </nav>
     <button type="button" class="btn secondary small" id="theme-toggle">Light Mode</button>
   </div>
 </header>
 
 <main>
 
-  <div id="view-rounds">
+  <div class="view active" id="view-rounds">
     <div class="panel">
       <div class="panel-title-row">
         <div class="panel-title">Add / Update Patient</div>
@@ -221,6 +248,55 @@
     </div>
 
     <div id="rounds-list"></div>
+  </div>
+
+  <div class="view" id="view-calc">
+    <div class="panel">
+      <div class="panel-title">Current Opioid Regimen (last 24h)</div>
+      <div id="regimen-rows"></div>
+      <button class="btn secondary small" id="add-regimen-row-btn" style="margin-top:8px;">+ Add Opioid</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">CADD Pump Setup</div>
+      <div class="calc-field-row">
+        <div class="rounds-field"><label>Target CADD Drug</label>
+          <select id="calc-target">
+            <option value="morphine">Morphine</option>
+            <option value="hydromorphone">Hydromorphone</option>
+          </select>
+        </div>
+        <div class="rounds-field"><label>Intention</label>
+          <select id="calc-intention">
+            <option value="alternate">Alternate route (pain stable)</option>
+            <option value="optimize">Optimize pain control (pain not managed)</option>
+          </select>
+        </div>
+        <div class="rounds-field"><label>PCA Bolus Interval</label>
+          <select id="calc-interval">
+            <option value="15">Q15min</option>
+            <option value="20">Q20min</option>
+            <option value="30" selected>Q30min</option>
+            <option value="60">Q1H</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn" id="calc-run-btn" style="margin-top:12px;">Calculate</button>
+      <button class="btn secondary small" id="calc-reset-btn" style="margin-top:12px;">Reset</button>
+    </div>
+
+    <div class="panel" id="calc-results" style="display:none;"></div>
+
+    <div class="panel">
+      <div class="panel-title">CADD Pump Library Reference (RVH)</div>
+      <div class="calc-ref">
+        Morphine: 1 mg/mL, 10 mg/mL, 50 mg/mL<br>
+        Hydromorphone: 1 mg/mL, 10 mg/mL, 20 mg/mL (± Dexamethasone 2 mg or 4 mg)<br>
+        Fentanyl SC: 20 mcg/mL, 50 mcg/mL<br>
+        Midazolam: 1 mg/mL, 2 mg/mL<br>
+        Max intermittent SC dose volume: 2.5 mL. Max total volume per SC site: 1.5 L / 24h.
+      </div>
+    </div>
   </div>
 
 </main>
@@ -252,6 +328,17 @@
     var next = current === "light" ? "dark" : "light";
     applyTheme(next);
     try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
+  });
+
+  // ================= TAB SWITCHING =================
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  tabBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      tabBtns.forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+      document.getElementById("view-" + btn.dataset.view).classList.add("active");
+    });
   });
 
   // ---------------- Storage ----------------
@@ -905,6 +992,143 @@
   window.addEventListener("afterprint", function(){
     document.title = ORIGINAL_TITLE;
   });
+
+  // ================= OPIOID / CADD CALCULATOR =================
+  // Ratios sourced from Opioid Equivalency ver.3 (RVH). Where the source document gave a range
+  // or conflicting figures across guidelines, the specific value used here was confirmed with the user:
+  //   Oxycodone:Morphine   — range 1.5:1 to 2:1 (kept as a range; output shown as low–high)
+  //   Tramadol:Morphine    — 1:4
+  //   Hydromorphone PO:parenteral — 2:1
+  //   Morphine PO:parenteral — 3:1 (per doc footnote: "IV to PO conversion increased from 1:2 to 1:3")
+  // Fentanyl patch is intentionally NOT supported as a "current regimen" input — the source document
+  // states its conversion table is unidirectional (PO/parenteral → patch only), and no reverse ratio
+  // was provided.
+  var OPIOID_DATA = {
+    codeine: { label: "Codeine", toMorphine: function(mg){ return mg / 6.7; }, hasParenteral: true, parenteralRatio: 200/120 },
+    morphine: { label: "Morphine", toMorphine: function(mg){ return mg; }, hasParenteral: true, parenteralRatio: 3 },
+    oxycodone: { label: "Oxycodone", toMorphineRange: function(mg){ return [mg * 1.5, mg * 2]; }, hasParenteral: false },
+    hydromorphone: { label: "Hydromorphone", toMorphine: function(mg){ return mg * 5; }, hasParenteral: true, parenteralRatio: 2 },
+    tramadol: { label: "Tramadol", toMorphine: function(mg){ return mg / 4; }, hasParenteral: false },
+    tapentadol: { label: "Tapentadol", toMorphine: function(mg){ return mg / 3.3; }, hasParenteral: false },
+    meperidine: { label: "Meperidine", toMorphine: function(mg){ return mg / 10; }, hasParenteral: true, parenteralRatio: 4 },
+  };
+  var OPIOID_ORDER = ["morphine", "hydromorphone", "oxycodone", "codeine", "tramadol", "tapentadol", "meperidine"];
+
+  var regimenRows = [];
+  function newRegimenRow(){ return { id: uid(), drug: "morphine", route: "po", dose: "" }; }
+  regimenRows.push(newRegimenRow());
+
+  function renderRegimenRows(){
+    var wrap = document.getElementById("regimen-rows");
+    wrap.innerHTML = regimenRows.map(function(row){
+      var d = OPIOID_DATA[row.drug];
+      return '<div class="regimen-row" data-row-id="' + row.id + '">' +
+        '<select class="regimen-drug" data-row="' + row.id + '">' +
+          OPIOID_ORDER.map(function(k){ return '<option value="' + k + '"' + (row.drug === k ? " selected" : "") + '>' + OPIOID_DATA[k].label + '</option>'; }).join("") +
+        '</select>' +
+        '<select class="regimen-route" data-row="' + row.id + '"' + (d.hasParenteral ? "" : " disabled") + '>' +
+          '<option value="po"' + (row.route === "po" ? " selected" : "") + '>PO</option>' +
+          (d.hasParenteral ? '<option value="parenteral"' + (row.route === "parenteral" ? " selected" : "") + '>SC/IV</option>' : "") +
+        '</select>' +
+        '<input type="number" class="regimen-dose" data-row="' + row.id + '" placeholder="mg / 24h" min="0" step="any" value="' + escapeHtml(row.dose) + '">' +
+        '<button class="del-task" data-del-row="' + row.id + '" title="Remove">×</button>' +
+      '</div>';
+    }).join("");
+
+    wrap.querySelectorAll(".regimen-drug").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var row = regimenRows.find(function(r){ return r.id === sel.dataset.row; });
+        row.drug = sel.value;
+        if(!OPIOID_DATA[row.drug].hasParenteral) row.route = "po";
+        renderRegimenRows();
+      });
+    });
+    wrap.querySelectorAll(".regimen-route").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var row = regimenRows.find(function(r){ return r.id === sel.dataset.row; });
+        row.route = sel.value;
+      });
+    });
+    wrap.querySelectorAll(".regimen-dose").forEach(function(inp){
+      inp.addEventListener("input", function(){
+        var row = regimenRows.find(function(r){ return r.id === inp.dataset.row; });
+        row.dose = inp.value;
+      });
+    });
+    wrap.querySelectorAll("[data-del-row]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        regimenRows = regimenRows.filter(function(r){ return r.id !== btn.dataset.delRow; });
+        if(regimenRows.length === 0) regimenRows.push(newRegimenRow());
+        renderRegimenRows();
+      });
+    });
+  }
+
+  document.getElementById("add-regimen-row-btn").addEventListener("click", function(){
+    regimenRows.push(newRegimenRow());
+    renderRegimenRows();
+  });
+  document.getElementById("calc-reset-btn").addEventListener("click", function(){
+    regimenRows = [newRegimenRow()];
+    renderRegimenRows();
+    document.getElementById("calc-results").style.display = "none";
+  });
+
+  function rowMorphineRange(row){
+    var d = OPIOID_DATA[row.drug];
+    var dose = parseFloat(row.dose);
+    if(!dose || dose <= 0) return null;
+    var poMg = dose;
+    if(row.route === "parenteral" && d.hasParenteral) poMg = dose * d.parenteralRatio;
+    if(d.toMorphineRange) return d.toMorphineRange(poMg);
+    var v = d.toMorphine(poMg);
+    return [v, v];
+  }
+
+  function fmtRange(range, decimals){
+    var lo = +range[0].toFixed(decimals);
+    var hi = +range[1].toFixed(decimals);
+    if(Math.abs(hi - lo) < Math.pow(10, -decimals) / 2) return String(lo);
+    return lo + " – " + hi;
+  }
+
+  document.getElementById("calc-run-btn").addEventListener("click", function(){
+    var validRows = regimenRows.map(rowMorphineRange).filter(function(r){ return r !== null; });
+    if(validRows.length === 0){
+      alert("Enter at least one opioid with a dose greater than 0 before calculating.");
+      return;
+    }
+    var totalLow = validRows.reduce(function(sum, r){ return sum + r[0]; }, 0);
+    var totalHigh = validRows.reduce(function(sum, r){ return sum + r[1]; }, 0);
+    var totalMorphine = [totalLow, totalHigh];
+
+    var target = document.getElementById("calc-target").value;
+    var targetRange = target === "hydromorphone" ? [totalMorphine[0] / 5, totalMorphine[1] / 5] : totalMorphine;
+
+    var scRange = [targetRange[0] / 2, targetRange[1] / 2];
+
+    var intention = document.getElementById("calc-intention").value;
+    var intervalMin = parseFloat(document.getElementById("calc-interval").value);
+    var reduceFactor = intention === "alternate" ? 0.9 : 1.0;
+    var continuousRange = [ (scRange[0] * reduceFactor) / 24, (scRange[1] * reduceFactor) / 24 ];
+    var bolusRange = [ (scRange[0] * 0.10 * intervalMin) / 60, (scRange[1] * 0.10 * intervalMin) / 60 ];
+
+    var targetLabel = OPIOID_DATA[target].label;
+    var results = document.getElementById("calc-results");
+    results.innerHTML =
+      '<div class="panel-title">Results</div>' +
+      '<div class="calc-result-row"><span class="calc-result-label">Total PO Morphine Equivalent</span><span class="calc-result-value">' + fmtRange(totalMorphine, 0) + ' mg/day</span></div>' +
+      '<div class="calc-result-row"><span class="calc-result-label">' + escapeHtml(targetLabel) + ' PO Equivalent</span><span class="calc-result-value">' + fmtRange(targetRange, 1) + ' mg/day</span></div>' +
+      '<div class="calc-result-row"><span class="calc-result-label">SC Equivalent (halved)</span><span class="calc-result-value">' + fmtRange(scRange, 1) + ' mg/day</span></div>' +
+      '<div class="calc-result-row"><span class="calc-result-label">Suggested Continuous Rate</span><span class="calc-result-value">' + fmtRange(continuousRange, 3) + ' mg/hr</span></div>' +
+      '<div class="calc-result-row"><span class="calc-result-label">PCA Bolus (Q' + intervalMin + 'min)</span><span class="calc-result-value">' + fmtRange(bolusRange, 3) + ' mg / dose</span></div>' +
+      '<div class="calc-disclaimer">Calculation aid only — verify against current institutional protocol and clinical judgment. Round to a practical rate/volume for the available pump concentration (see library reference below). An acceptable titration range is typically ±10–20% of the starting continuous rate based on response.' +
+      (target === "oxycodone" || regimenRows.some(function(r){ return r.drug === "oxycodone"; }) ? ' A range is shown because the Oxycodone:Morphine ratio used spans 1.5:1–2:1.' : '') +
+      '</div>';
+    results.style.display = "block";
+  });
+
+  renderRegimenRows();
 
   // ================= INIT =================
   renderPatients();
